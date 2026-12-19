@@ -1,3 +1,4 @@
+from multiprocessing import context
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -8,6 +9,9 @@ from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_community.vectorstores import FAISS
 from langchain_ollama import OllamaEmbeddings, ChatOllama
+import ollama
+import faiss
+import numpy as np
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -83,15 +87,19 @@ def create_retriever():
     # TODO 1:
     # Create Ollama embeddings using:
     # model="nomic-embed-text"
-
-    embeddings = None
-
+    response = ollama.embed(
+        model = "nomic-embed-text",
+        input= {context}
+    )
+    embeddings = response.embeddings[0]
 
     # TODO 2:
     # Create a FAISS vector store
 
-    vector_store = None
-
+    vector_store = FAISS.from_texts(
+        documents,
+        embeddings
+    )
 
     if vector_store is None:
         return None
@@ -135,9 +143,13 @@ def ask_question(data: QuestionRequest):
     # 3. Format the prompt
     # 4. Send it to the LLM
     # 5. Store the final text in "answer"
+    retrieve_docs = retriever.similarity_search(data.question, k=3)
 
-    context = ""
-    answer = "TODO"
+    context = "\n\n".join(retrieve_doc.page_content for retrieve_doc in retrieve_docs)
+    prompts = prompt
+    response = llm.invoke(prompts)
+
+    answer = response.content
 
 
     return {
