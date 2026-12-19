@@ -4,3 +4,5 @@ langchain-core
 langchain-community
 langchain-ollama
 faiss-cpu
+numpy
+ollama
